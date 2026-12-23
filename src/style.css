@@ -1,0 +1,40 @@
+:root { --ink: #fff6ea; --rose: #f2a9bd; --dusk: 36 24 42; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: #2b2030; color: var(--ink); font-family: 'Cormorant Garamond', Georgia, serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: 0; }
+#veil { position: fixed; inset: 0; pointer-events: none; transition: opacity 1.4s; opacity: 0; background: linear-gradient(90deg, rgb(var(--dusk) / .78), rgb(var(--dusk) / .28) 52%, transparent 78%); }
+.title #veil { opacity: 1; }
+.loading #veil { background: #2b2030; }
+#intro { position: fixed; left: clamp(28px, 8vw, 130px); bottom: clamp(48px, 15vh, 150px); max-width: 30rem; transition: opacity .7s, transform .9s; opacity: 0; pointer-events: none; transform: translateY(12px); }
+.title #intro { opacity: 1; pointer-events: auto; transform: none; }
+h1 { font-weight: 500; font-style: italic; font-size: clamp(5.4rem, 15vw, 11rem); line-height: .82; letter-spacing: -.045em; margin-left: -.05em; text-shadow: 0 4px 50px rgb(var(--dusk) / .6); }
+.sub { font-size: clamp(1.35rem, 2.4vw, 1.9rem); margin: 1.4rem 0 2.2rem .1em; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+#enter { position: relative; overflow: hidden; min-width: 15rem; padding: .8rem 1.7rem .95rem; font-size: 1.35rem; font-weight: 600; background: var(--rose); color: #3a1e30; border-radius: 3px; transition: background .3s, transform .2s; }
+#enter:hover:enabled { background: #ffc3d2; transform: translateY(-2px); }
+#enter:disabled { background: rgb(255 246 234 / .16); color: var(--ink); cursor: progress; }
+#bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--rose); transform: scaleX(0); transform-origin: 0 0; transition: transform .3s; }
+#enter:enabled #bar { display: none; }
+.how { margin-top: 1.2rem; font-size: 1.12rem; line-height: 1.45; opacity: .88; }
+#cross { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; opacity: .7; box-shadow: 0 0 4px #0008; transition: transform .2s, background .2s; }
+#cross.on { transform: scale(2.6); background: var(--rose); }
+.title #cross, .title #hint, .title #stick, .title #jump { display: none; }
+#hint { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; font-size: 1.4rem; font-weight: 500; text-shadow: 0 1px 10px #000b, 0 0 3px #0009; opacity: 0; transition: opacity .5s; pointer-events: none; }
+#hint.on { opacity: 1; }
+#tools { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 2px; background: rgb(var(--dusk) / .5); border-radius: 4px; padding: 3px; transition: opacity .5s; }
+#tools button { padding: .42rem .85rem .5rem; font-size: 1.05rem; font-weight: 600; border-radius: 3px; min-height: 40px; }
+#tools button:hover { background: rgb(255 246 234 / .17); }
+.locked #tools { opacity: 0; pointer-events: none; }
+.loading #tools { display: none; }
+#stick, #jump { display: none; position: fixed; bottom: max(28px, env(safe-area-inset-bottom)); }
+.touch #stick { display: block; left: 28px; width: 118px; height: 118px; border-radius: 50%; border: 2px solid rgb(255 246 234 / .4); background: rgb(var(--dusk) / .22); }
+#stick b { position: absolute; left: 34px; top: 34px; width: 46px; height: 46px; border-radius: 50%; background: rgb(255 246 234 / .6); }
+.touch #jump { display: block; right: 30px; width: 78px; height: 78px; border-radius: 50%; background: rgb(var(--dusk) / .4); border: 2px solid rgb(255 246 234 / .4); font-weight: 600; font-size: 1.1rem; }
+.touch.title #stick, .touch.title #jump { display: none; }
+dialog { margin: auto; max-width: min(33rem, 90vw); padding: 2.4rem 2.4rem 1.8rem; border: 0; border-radius: 3px; background: #f8ecd8; color: #46303a; font-size: 1.4rem; line-height: 1.5; box-shadow: 0 20px 80px #0009; }
+dialog::backdrop { background: rgb(var(--dusk) / .55); }
+dialog p { white-space: pre-wrap; user-select: text; }
+dialog button { margin-top: 1.4rem; color: #a53e63; font-weight: 600; font-size: 1.2rem; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 640px) { #veil { background: linear-gradient(0deg, rgb(var(--dusk) / .86), rgb(var(--dusk) / .2) 70%); } #tools button { padding: .42rem .6rem .5rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
