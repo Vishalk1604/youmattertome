@@ -5,16 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1d1726">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Ours</title>
+<link rel="apple-touch-icon" href="/icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23e88aa8' d='M2 3h4v1h1v1h2V4h1V3h4v1h1v4h-1v2h-1v1h-1v1h-1v1h-1v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V4h1z'/></svg>">
 </head>
 <body class="telling">
+<div id="stage"><div id="box">
 <canvas id="view" aria-label="A walkable 3D world"></canvas>
 <div id="veil"></div>
 <main id="intro">
   <img id="back" src="/src/opening.webp" alt="">
   <div id="say"><p id="line" role="status"></p><i id="timer" aria-hidden="true"><b></b></i></div>
 </main>
+</div></div>
 <div id="cross" aria-hidden="true"></div>
 <p id="hint" role="status"></p>
 <nav id="tools" aria-label="Settings">
@@ -25,6 +31,8 @@
   <button id="bSound" title="Sound on or off (M)">Sound on</button>
   <button id="bPhoto" title="Save a photo (P)">Photo</button>
 </nav>
+<button id="bFull" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="out" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="in" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
+<button id="bMenu" aria-label="Menu" aria-controls="tools" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 <div id="stick" aria-hidden="true"><b></b></div>
 <button id="jump" aria-label="Jump, or go up">Jump</button>
 <dialog id="places"><h2>Where to?</h2><div id="list"></div><form method="dialog"><button>Stay here</button></form></dialog>

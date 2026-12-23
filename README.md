@@ -2,7 +2,7 @@
 
 Our Minecraft world as a place you can walk around in, in a normal browser: the house, the stable, the farm, the oasis, the library, the lake and the castle behind it. Everything runs on the visitor's own computer. No Minecraft and no server needed.
 
-W A S D to walk, mouse to look, Space to jump (twice to fly), C to dive or sink, click the animals to pet them. On a phone, held sideways: left thumb walks, right thumb looks. Held upright it asks to be turned and waits.
+W A S D to walk, mouse to look, Space to jump (twice to fly), C to dive or sink, click the animals to pet them. On a phone, held sideways: left thumb walks, right thumb looks. Held upright it asks to be turned and waits. The picture stays 16:9 there, with the controls in the corners and a button for full screen.
 
 ## Run it
 
