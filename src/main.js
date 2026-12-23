@@ -12,6 +12,7 @@ import { Sound } from './audio.js';
 import { notes } from './notes.js';
 import { PLACES, START } from './places.js';
 import { opening, failed } from './opening.js';
+import { upright, onTurn } from './turn.js';
 
 const $ = (i) => document.getElementById(i), body = document.body, canvas = $('view'), Q = new URLSearchParams(location.search), touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const store = { get: (k) => { try { return localStorage.getItem('ours.' + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem('ours.' + k, v); } catch { /* private window */ } } };
@@ -61,7 +62,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.clientX < innerWidth * 0.42 && stick.id === null) { stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY; const s = $('stick'); s.style.left = e.clientX - 59 + 'px'; s.style.top = e.clientY - 59 + 'px'; s.style.bottom = 'auto'; } else if (drag.id === null) { drag.id = e.pointerId; drag.x = e.clientX; drag.y = e.clientY; drag.far = 0; drag.t = performance.now(); }
 });
 canvas.addEventListener('pointermove', (e) => { if (e.pointerId === stick.id) { let x = (e.clientX - stick.x0) / 46, y = (stick.y0 - e.clientY) / 46; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; stick.run = l > 1.9; $('stick').firstElementChild.style.transform = `translate(${x * 34}px,${-y * 34}px)`; } else if (e.pointerId === drag.id) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; swing(dx, dy, touch ? 0.0055 : 0.0035); } });
-const up = (e) => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; stick.run = false; const s = $('stick'); s.firstElementChild.style.transform = ''; s.style.left = s.style.top = s.style.bottom = ''; } if (e.pointerId === drag.id) { drag.id = null; if (drag.far < 9 && e.type === 'pointerup' && !touchIt(e) && e.pointerType === 'mouse') grab(); } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+const letGo = () => { stick.id = null; stick.x = stick.y = 0; stick.run = false; const s = $('stick'); s.firstElementChild.style.transform = ''; s.style.left = s.style.top = s.style.bottom = ''; }, up = (e) => { if (e.pointerId === stick.id) letGo(); if (e.pointerId === drag.id) { drag.id = null; if (drag.far < 9 && e.type === 'pointerup' && !touchIt(e) && e.pointerType === 'mouse') grab(); } }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 $('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add('Space'); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('jump').addEventListener(k, () => keys.delete('Space'));
 /** stroke the animal, or open the letter, in front of her (or under her finger) */
 function touchIt(e) {
@@ -77,14 +78,14 @@ function setLook(i, by) { look = i; r.auto = 1; slow = 0; r.small = 1; r.plain =
 const nextLook = () => { sound.click(); setLook((look + 1) % 3, true); }, mute = () => { const on = sound.toggle(); $('bSound').textContent = on ? 'Sound on' : 'Sound off'; store.set('sound', on ? 1 : 0); }; let shoot = false; const photo = () => { shoot = true; };
 const places = () => { document.exitPointerLock?.(); $('places').showModal(); };
 for (const p of PLACES) { const b = document.createElement('button'); b.textContent = p.name; b.onclick = () => { $('places').close(); go(p.at); grab(); }; $('list').append(b); }
-for (const k of ['pointerdown', 'keydown', 'touchend']) addEventListener(k, function first() { removeEventListener(k, first); sound.start(); }); // browsers allow sound only after a first touch
+for (const k of ['pointerdown', 'keydown', 'touchend']) addEventListener(k, function first() { if (upright()) return; removeEventListener(k, first); sound.start(); }); // browsers allow sound only after a first touch
 const go = ([x, y, z, yaw, pitch]) => fadeTo(() => { flying(false); player.put(...local([x, y, z]), turn(yaw), (-pitch * Math.PI) / 180); r.reset = true; });
 for (const [id, f] of [['bTime', nextTime], ['bLook', nextLook], ['bSound', mute], ['bPhoto', photo], ['bFly', () => { toggleFly(); grab(); }], ['bPlaces', places]]) $(id).onclick = (e) => { e.currentTarget.blur(); f(); };
 if (store.get('sound') === '0') { sound.on = false; $('bSound').textContent = 'Sound off'; }
 // the lines at the start run while the world loads; then she stands in the house and can walk, while the last lines are still there
 const left = () => { const t = performance.now() - born; return got < 1 ? (t / Math.max(got, 0.02)) * (1 - got) * 1.1 + 1800 : 1300; };
 opening({ ready: () => S.ready && r.frame > 24, left, calm, begin: () => { mode = 'walk'; new1 = true; grab(); setTimeout(() => { if (new1) say(touch ? 'Left thumb walks, right thumb looks around' : 'Look around with the mouse, walk with W A S D', 16000); }, 1500); } }).then((ok) => { if (!ok) return; body.classList.remove('telling'); if (touch || Q.has('skip')) return; setTimeout(() => say('Hold Shift to run, press Space twice to fly', 5000), 2500); setTimeout(() => say('Esc shows the menu: places, time of day, photo', 5200), 9000); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) sound.ctx?.suspend(); else sound.ctx?.resume(); });
+const hush = () => { if (document.hidden || upright()) sound.ctx?.suspend(); else sound.ctx?.resume(); }; document.addEventListener('visibilitychange', hush); onTurn(() => { hush(); keys.clear(); letGo(); drag.id = null; });
 
 // ---- time passes ----------------------------------------------------------------------------------------------
 const S = (window.__ours = { r, W, hold: null, setTime: (t) => r.time$(t), setLook: (i) => setLook(i), go, input, keys, get mode() { return mode; }, get ready() { return r.allIn && r.ready && r.frame > 3; }, fps: 0 }); let last = 0, fr = 0, ft = 0, slow = 0, shown = false, near = 0, fov = 72, capped = false, new1 = false; const steps = [];
@@ -102,7 +103,7 @@ function pace(dt) { // if the computer struggles: fewer points first, then a lig
 }
 function loop(t) {
   requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; for (let k = 0; k < 3 && queue.length; k++) { const p = queue.shift(); W.page(p.i, p.data); r.dirty = true; } if (all && !queue.length && !r.allIn && player) { r.allIn = true; r.dirty = true; }
-  if (!shown && S.ready) shown = true;
+  if (!shown && S.ready) shown = true; if (upright() && r.frame > 30) return; // a phone held upright: everything waits (the first pictures are still drawn, they belong to the loading)
   r.fade += clamp(wantFade - r.fade, -dt * 3.2, dt * 1.7); if (!wantFade && r.fade <= 0.001) { const f = after; after = null; wantFade = 1; r.fade = 0; f?.(); }
   if (S.hold) { const [x, y, z, yaw, pitch] = S.hold; r.cam.p = local([x, y, z]); r.cam.yaw = turn(yaw); r.cam.pitch = (-pitch * Math.PI) / 180; const i = (Math.floor(r.cam.p[2]) * W.size[0] + Math.floor(r.cam.p[0])) * 2; r.dive = r.wm && r.cam.p[1] < r.wm[i] - 0.13 ? 1 : 0; r.fade = 1; } else if (mode === 'walk') step(dt); else if (player) { player.camera(r.cam, true); r.fov = innerHeight > innerWidth ? fov + 8 : fov; }
   if (life) life.update(dt, r.cam.p); if (bits) bits.update(dt, r.cam.p); if (r.allIn && r.ready) r.render(dt); pace(dt);

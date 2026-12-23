@@ -19,7 +19,7 @@ button:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
 #hint { position: fixed; left: 50%; bottom: 13vh; transform: translateX(-50%); width: max-content; max-width: 88vw; text-align: center; text-wrap: balance; font-size: 1.4rem; font-weight: 500; text-shadow: 0 1px 10px #000b, 0 0 3px #0009; opacity: 0; transition: opacity .5s; pointer-events: none; }
 #hint.on { opacity: 1; }
 #tools { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; gap: 2px; background: rgb(var(--dusk) / .5); border-radius: 4px; padding: 3px; transition: opacity .5s; }
-#tools button { padding: .42rem .85rem .5rem; font-size: 1.05rem; font-weight: 600; border-radius: 3px; min-height: 40px; }
+#tools button { padding: .42rem .85rem .5rem; font-size: 1.05rem; font-weight: 600; border-radius: 3px; min-height: 40px; white-space: nowrap; }
 #tools button:hover { background: rgb(255 246 234 / .17); }
 .locked #tools { opacity: 0; pointer-events: none; }
 .telling #tools { opacity: 0; pointer-events: none; } .telling #cross { opacity: 0; }
@@ -35,6 +35,17 @@ dialog p { white-space: pre-wrap; user-select: text; }
 dialog button { margin-top: 1.4rem; color: #a53e63; font-weight: 600; font-size: 1.2rem; text-decoration: underline; text-underline-offset: 4px; }
 .flash #veil { transition: none; opacity: 1; }
 #places { padding: 2rem 2.2rem 1.4rem; } #places h2 { font-weight: 500; font-style: italic; font-size: 2.3rem; line-height: 1; margin-bottom: 1.1rem; } #list { display: grid; grid-template-columns: 1fr 1fr; gap: .1rem 1.6rem; } #list button { margin: 0; padding: .5rem 0; text-align: left; text-decoration: none; color: #46303a; font-size: 1.32rem; min-height: 44px; } #list button:hover, #list button:focus-visible { color: #a53e63; text-decoration: underline; }
+/* a phone held upright is asked to turn */
+#turn { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 0 9vw; text-align: center; background: linear-gradient(rgb(18 11 24 / .5), rgb(18 11 24 / .5)), #2b2030 url('./opening.webp') 44% 50% / cover; opacity: 0; visibility: hidden; transition: opacity .6s, visibility .6s; }
+.turn #turn { opacity: 1; visibility: visible; transition: none; } .turn dialog { display: none; }
+#turn > * { opacity: 0; transition: opacity .12s; } .turn #turn > * { opacity: 1; transition: none; }
+#turn i { width: 46px; height: 82px; margin-bottom: 1.6rem; border: 2px solid rgb(255 246 234 / .85); border-radius: 9px; rotate: -90deg; }
+#turn i::after { content: ''; display: block; width: 14px; height: 2px; margin: 69px auto 0; border-radius: 2px; background: rgb(255 246 234 / .7); }
+#turn p { font-weight: 500; font-style: italic; font-size: 2.1rem; line-height: 1.16; text-wrap: balance; text-shadow: 0 0 26px rgb(18 11 24 / .75), 0 1px 5px rgb(18 11 24 / .45); }
+#turn small { font-size: 1.15rem; font-weight: 500; line-height: 1.3; text-wrap: balance; color: rgb(255 246 234 / .85); text-shadow: 0 1px 5px rgb(18 11 24 / .6); }
+@media (prefers-reduced-motion: no-preference) { .turn #turn i { animation: tilt 3.4s ease-in-out infinite; } }
+@keyframes tilt { 0%, 18% { rotate: 0deg; } 52%, 86% { rotate: -90deg; } 100% { rotate: 0deg; } }
 @media (orientation: portrait) { .touch #hint { bottom: max(13vh, 176px); } }
+@media (max-height: 480px) { #places { max-width: min(42rem, 95vw); padding: 1.1rem 1.6rem .7rem; } #places h2 { font-size: 1.7rem; margin-bottom: .3rem; } #list { grid-template-columns: repeat(3, auto); gap: 0 1.5rem; } #list button { font-size: 1.15rem; padding: .3rem 0; } #places form button { margin-top: .2rem; min-height: 40px; } }
 @media (max-width: 640px) { #tools { left: 50%; right: auto; translate: -50% 0; } #tools button { padding: .42rem .6rem .5rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }
