@@ -1,0 +1,4 @@
+*.bin binary
+*.u16 binary
+*.u8 binary
+*.webp binary

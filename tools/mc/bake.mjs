@@ -1,4 +1,4 @@
-// data/* (from extract.py) + the player's own installed game  ->  public/world/world.bin   (git-ignored)
+// data/* (from extract.py) + the player's own installed game  ->  public/world/world.bin
 import { createHash } from 'node:crypto'; import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { openGame, STEP, OPP, pickWeighted, offsetAt } from './models.mjs';

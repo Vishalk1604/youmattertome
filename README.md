@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-This repository holds the code only. The world itself (`public/world/world.bin`) carries Minecraft's own block pictures and models, so it is made on your computer from your own copy of the game and stays out of git. The next section makes it.
+The world is included (`public/world/world.bin`, with the raw extract in `data/`), so that is all it takes. The next section is only needed after changing the world in the game.
 
 ## Bring in the world
 
@@ -36,11 +36,11 @@ Which part of the world is taken is set by `BOX` at the top of `extract.py`.
 npm run build
 ```
 
-writes the finished site, world included, to `dist/`. Upload that folder as it is, for example with Cloudflare Pages: Workers & Pages > Create > Pages > Upload assets. Connecting this repository there is not enough, because the world is not in it.
+writes the finished site, world included, to `dist/`. Either upload that folder as it is, or connect this repository to Cloudflare Pages with the build command `npm run build` and the output folder `dist`.
 
 ## The words at the start
 
-The page opens with a blurred view and a few lines, one after another, while the world loads behind them. The lines are personal, so they are read from `data/opening.json`, which is not in this repository. Without that file a neutral text is shown. The format:
+The page opens with a blurred view and a few lines, one after another, while the world loads behind them. The lines are read from `data/opening.json`. Without that file a neutral text is shown. The format:
 
 ```json
 [
@@ -71,4 +71,4 @@ There are three looks: Light, Pretty and Beautiful. The page picks one for the c
 
 ## Credits
 
-Typeface: Cormorant Garamond (OFL). Minecraft and its textures and models belong to Mojang; none of them are in this repository. Not affiliated with Mojang or Microsoft.
+Typeface: Cormorant Garamond (OFL). Minecraft and its textures and models belong to Mojang; the world file and the extract here contain some of them. Not affiliated with Mojang or Microsoft.

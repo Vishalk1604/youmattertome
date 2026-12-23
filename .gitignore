@@ -1,16 +1,5 @@
 node_modules
 dist
 .wrangler
-# raw world extracts stay on this computer
-data/area.json
-data/area.u16
-data/defaults.json
-data/world.u16
-data/visible.bin
-data/world.json
-data/biome.u8
-public/world/
-data/entity_models.json
-# the words at the start are private
-data/opening.json
 __pycache__
+.claude/
