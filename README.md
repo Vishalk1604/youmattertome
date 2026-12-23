@@ -1,6 +1,8 @@
 # Ours
 
-A small walkable world: the house, garden and dock from our Minecraft world, with a fairytale castle across the lake. It runs in a normal browser, with no Minecraft needed.
+Our Minecraft world as a place you can walk around in, in a normal browser: the house, the stable, the farm, the oasis, the library, the lake and the castle behind it. Everything runs on the visitor's own computer. No Minecraft and no server needed.
+
+W A S D to walk, mouse to look, Space to jump (twice to fly), C to dive or sink, click the animals to pet them. On a phone: left thumb walks, right thumb looks.
 
 ## Run it
 
@@ -9,45 +11,64 @@ npm install
 npm run dev
 ```
 
-`npm run build` writes the finished site to `dist/`.
+This repository holds the code only. The world itself (`public/world/world.bin`) carries Minecraft's own block pictures and models, so it is made on your computer from your own copy of the game and stays out of git. The next section makes it.
 
-## Put it online
+## Bring in the world
 
-**Cloudflare Pages:** Workers & Pages > Create > Pages > connect this repository. Build command `npm run build`, output folder `dist`.
-
-The build uses relative paths, so it also works on GitHub Pages.
-
-## Add letters
-
-Edit `src/notes.js`. Each letter becomes a floating envelope at the Minecraft coordinates you give it.
-
-## Update it after building more in Minecraft
-
-Close the game, then:
+Save and leave the world first, then:
 
 ```
 pip install numpy
-python -I tools/extract.py "C:/path/to/.minecraft/saves/FriendsServer" data
+python -I tools/mc/extract.py "C:/path/to/.minecraft/saves/FriendsServer" data
 npm run bake
 ```
 
-`extract.py` only reads the world. It never writes to it.
+- `extract.py` only reads the save. It never writes to it.
+- `npm run bake` turns it into one file of about 8 MB, with the models and pictures from the installed game, its mods and its resource packs.
+- `npm run visible` works out what can be seen from where, so hidden parts are never drawn. It needs `npm run dev` running in a second window. Bake once more afterwards. The site also works without this step, only slower.
+- Animals need `data/entity_models.json`, a list of the game's animal shapes written by `tools/mc/Dump.java`. It only has to be made again after a game update.
 
-## The castle in Minecraft
+Which part of the world is taken is set by `BOX` at the top of `extract.py`.
 
-`minecraft/fairytale-castle.schem` is the same castle, including its hill (106 x 116 x 106 blocks). In the website its lowest north-west corner sits at 1204, 49, -2127.
-
-Back up the world first. With WorldEdit, stand at that corner and run:
+## Put it online
 
 ```
-//schem load fairytale-castle
-//paste -n -a
-//size
-//paste -a
+npm run build
 ```
 
-`//undo` reverts the paste. `-a` leaves existing trees and terrain in place, so clear any that poke through.
+writes the finished site, world included, to `dist/`. Upload that folder as it is, for example with Cloudflare Pages: Workers & Pages > Create > Pages > Upload assets. Connecting this repository there is not enough, because the world is not in it.
+
+## The words at the start
+
+The page opens with a blurred view and a few lines, one after another, while the world loads behind them. The lines are personal, so they are read from `data/opening.json`, which is not in this repository. Without that file a neutral text is shown. The format:
+
+```json
+[
+  { "text": "Hello...", "seconds": 3 },
+  { "text": "here it is...", "seconds": 6, "reveal": true },
+  { "text": "explore", "seconds": 5 }
+]
+```
+
+During the line marked `reveal` the blur turns into the real view. The lines after it are shown while she is already walking. Enter skips to the world. Where she starts is `START` in `src/places.js`.
+
+## Add letters
+
+Edit `src/notes.js`. Each letter becomes a floating heart at the Minecraft coordinates you give it, and opens when it is clicked.
+
+## How it is put together
+
+| Folder | What is in it |
+| --- | --- |
+| `src/engine/` | the picture: light, shadows, sky, water, glass, animals and particles, written directly in WebGL 2 |
+| `src/opening.js` | the lines at the start and the loading behind them |
+| `src/player.js`, `src/audio.js`, `src/places.js` | walking, swimming and flying; the sounds and music, all made by code; the list of places |
+| `tools/mc/` | from a Minecraft save to `world.bin` |
+
+There are three looks: Light, Pretty and Beautiful. The page picks one for the computer it runs on and steps down by itself if it gets slow.
+
+`minecraft/fairytale-castle.schem` is an earlier castle made for this project. It is no longer part of the world.
 
 ## Credits
 
-Built with [three.js](https://threejs.org) (MIT) and the Cormorant Garamond typeface (OFL). All textures, sounds and the castle were made for this project; no Minecraft assets are included. Not affiliated with Mojang or Microsoft.
+Typeface: Cormorant Garamond (OFL). Minecraft and its textures and models belong to Mojang; none of them are in this repository. Not affiliated with Mojang or Microsoft.

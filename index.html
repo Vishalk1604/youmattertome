@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#2b2030">
+<meta name="theme-color" content="#1d1726">
 <title>Ours</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23e88aa8' d='M2 3h4v1h1v1h2V4h1V3h4v1h1v4h-1v2h-1v1h-1v1h-1v1h-1v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V4h1z'/></svg>">
 </head>
-<body class="title">
+<body class="telling">
 <canvas id="view" aria-label="A walkable 3D world"></canvas>
 <div id="veil"></div>
 <main id="intro">
-  <h1>Ours</h1>
-  <p class="sub">you matter to me</p>
-  <button id="enter" disabled><span id="enterText">Lighting the lanterns</span><i id="bar"></i></button>
-  <p class="how" id="how"></p>
+  <img id="back" src="/src/opening.webp" alt="">
+  <div id="say"><p id="line" role="status"></p><i id="timer" aria-hidden="true"><b></b></i></div>
 </main>
 <div id="cross" aria-hidden="true"></div>
 <p id="hint" role="status"></p>
 <nav id="tools" aria-label="Settings">
-  <button id="bTime" title="Change the time of day (T)">Sunset</button>
+  <button id="bPlaces" title="Go somewhere else (G)">Places</button>
+  <button id="bTime" title="Change the time of day (T)">Dusk</button>
+  <button id="bFly" title="Fly or walk (F, or press Space twice)">Fly</button>
   <button id="bLook" title="Change the picture quality (Q)">Pretty</button>
   <button id="bSound" title="Sound on or off (M)">Sound on</button>
   <button id="bPhoto" title="Save a photo (P)">Photo</button>
 </nav>
 <div id="stick" aria-hidden="true"><b></b></div>
-<button id="jump" aria-label="Jump">Jump</button>
+<button id="jump" aria-label="Jump, or go up">Jump</button>
+<dialog id="places"><h2>Where to?</h2><div id="list"></div><form method="dialog"><button>Stay here</button></form></dialog>
 <dialog id="note"><p></p><form method="dialog"><button>Fold it back up</button></form></dialog>
 <script type="module" src="/src/main.js"></script>
 </body>
