@@ -1,0 +1,7 @@
+[
+ {"name":"notebook","at":"lap","off":[-0.2,2.7,0.3],"rot":[0,0,0],"size":1},
+ {"name":"pen","at":"right hand","off":[0,1.25,0.9],"rot":[0,-42,8],"size":1.15},
+ {"name":"shoulder bag","at":"seat","off":[-4.4,0.5,-4.3],"rot":[6,-6,0],"size":0.92},
+ {"name":"sunflowers","at":"seat","off":[-11.8,2.4,-2.7],"rot":[-52.4,-35.5,-70.4],"size":0.98},
+ {"name":"handbag","at":"ground","off":[-8,0,13.5],"rot":[-68,0,0],"size":0.86}
+]

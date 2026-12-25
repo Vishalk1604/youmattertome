@@ -5,6 +5,7 @@ import './style.css';
 import { Renderer, LOOKS } from './engine/render.js';
 import { ORDER } from './engine/times.js';
 import { Things } from './engine/things.js';
+import { Couple } from './engine/couple.js';
 import { Particles } from './engine/particles.js';
 import { Glow } from './engine/glow.js';
 import { Player } from './player.js';
@@ -27,16 +28,17 @@ r.look(look); r.time$(time); $('bLook').textContent = LOOKS[look].name; $('bTime
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const n = +(sessionStorage.getItem('again') ?? 0); if (n > 2) return; sessionStorage.setItem('again', n + 1); store.set('look', Math.max(0, look - 1)); setTimeout(() => location.reload(), 1200); }); // a hiccup on an old laptop: come back by itself, one step lighter
 
 // ---- world ----------------------------------------------------------------------------------------------------
-const sound = new Sound(), queue = [], parts = {}, i16 = (d) => new Int16Array(d.buffer, d.byteOffset, d.byteLength >> 1); let life = null, bits = null, player = null, all = false, mode = 'opening', letters = [], got = 0; const born = performance.now();
+const sound = new Sound(), queue = [], parts = {}, i16 = (d) => new Int16Array(d.buffer, d.byteOffset, d.byteLength >> 1); let life = null, us = null, bits = null, player = null, all = false, mode = 'opening', letters = [], got = 0; const born = performance.now();
 const local = ([x, y, z]) => [x - W.origin[0], y - W.origin[1], z - W.origin[2]];
 const wk = new Worker(new URL('./engine/loader.worker.js', import.meta.url), { type: 'module' }); wk.postMessage({ url: new URL('world/world.bin', document.baseURI).href }); wk.onerror = () => failed('Something went wrong. Please load the page again.');
 wk.onmessage = ({ data: m }) => {
   if (m.t === 'load') got = m.v; else if (m.t === 'head') W.head(m.head); else if (m.t === 'page') queue.push(m); else if (m.t === 'done') all = true; else if (m.t === 'error') { failed('The world could not be loaded. Please try again.'); console.error(m.message); }
-  else if (m.t === 'part') { const d = m.data; switch (m.name) { case 'sections': W.sections(d); break; case 'seen': W.visible(d); break; case 'water': r.water(i16(d), W.size[0], W.size[2]); break; case 'wmap': parts.wmap = d; r.waterMap(d); break; case 'farv': parts.farv = i16(d); break; case 'farc': r.far(parts.farv, d, W.h.sea); parts.farv = null; break; case 'glow': r.see.push((r.glow = new Glow(r, new Uint16Array(d.buffer, d.byteOffset, d.byteLength >> 1)))); r.warm(); break; case 'sheet': case 'shapes3d': case 'vol': case 'grid': case 'flames': case 'emit': parts[m.name] = d; people(); break; default: W.tables(m.name, d); } }
+  else if (m.t === 'part') { const d = m.data; switch (m.name) { case 'sections': W.sections(d); break; case 'seen': W.visible(d); break; case 'water': r.water(i16(d), W.size[0], W.size[2]); break; case 'wmap': parts.wmap = d; r.waterMap(d); break; case 'farv': parts.farv = i16(d); break; case 'farc': r.far(parts.farv, d, W.h.sea); parts.farv = null; break; case 'glow': r.see.push((r.glow = new Glow(r, new Uint16Array(d.buffer, d.byteOffset, d.byteLength >> 1)))); r.warm(); break; case 'sheet': case 'shapes3d': case 'couple': case 'vol': case 'grid': case 'flames': case 'emit': parts[m.name] = d; people(); break; default: W.tables(m.name, d); } }
 };
 function people() { // animals, furniture, doors, flames, petals, and her
-  const p = parts; if (life || !['sheet', 'shapes3d', 'vol', 'grid', 'flames', 'emit', 'wmap'].every((k) => p[k])) return; const h = W.h, map = { grid: p.grid, shapes: h.shapes, sounds: h.sounds, size: W.size, water: p.wmap, full: Uint8Array.from({ length: 256 }, (_, i) => (h.shapes[i]?.length === 1 && h.shapes[i][0].join() === '0,0,0,16,16,16' ? 1 : 0)) };
-  life = new Things(r, h.things, p.shapes3d, p.sheet); life.volume(p.vol, h.vol); life.map = map; r.extra.push(life); const b = life.alive.find((e) => e.k === 'boat'); if (b) { const y = (b.r * Math.PI) / 180; r.boat = [b.p[0], b.p[2], -Math.sin(y), Math.cos(y)]; }
+  const p = parts; if (life || !['sheet', 'shapes3d', 'couple', 'vol', 'grid', 'flames', 'emit', 'wmap'].every((k) => p[k])) return; const h = W.h, map = { grid: p.grid, shapes: h.shapes, sounds: h.sounds, size: W.size, water: p.wmap, full: Uint8Array.from({ length: 256 }, (_, i) => (h.shapes[i]?.length === 1 && h.shapes[i][0].join() === '0,0,0,16,16,16' ? 1 : 0)) };
+  life = new Things(r, h.things, p.shapes3d, p.sheet); life.volume(p.vol, h.vol); life.map = map; r.extra.push(life); life.alive.filter((e) => e.k === 'boat').slice(0, 4).forEach((b, i) => { const y = (b.r * Math.PI) / 180; r.boats.set([b.p[0], b.p[2], -Math.sin(y), Math.cos(y)], i * 4); }); // no water inside the boats
+  if (h.things.couple?.length) r.extra.push((us = new Couple(r, life, h.things.couple, p.couple)));
   bits = new Particles(r, life, h.things, i16(p.flames), i16(p.emit), W.tintRGB); r.extra.push(bits); r.see.push(bits.see); bits.letters = letters = notes.map((n) => ({ p: local([n.x + 0.5, n.y + 1.1, n.z + 0.5]), text: n.text }));
   player = new Player(map); player.on = (w, a, b2) => { if (w === 'step') sound.step(a, b2); else if (w === 'splash') { sound.splash(1); const s = player.surface(player.p[0], player.p[2]); bits.burst('splash', player.p[0], s + 0.05, player.p[2]); } else if (w === 'stroke' || w === 'paddle') { sound.stroke(w === 'stroke'); if (w === 'stroke') bits.burst('breath', ...ahead(0.6)); else bits.burst('ripple', player.p[0], player.surface(player.p[0], player.p[2]), player.p[2]); } else if (w === 'land') { sound.step(player.floorKind()); bits.burst('dust', ...player.p); } else if (w === 'walk') flying(false); };
   home();
@@ -115,7 +117,7 @@ function loop(t) {
   if (!shown && S.ready) shown = true; if (upright() && r.frame > 30) return; // a phone held upright: everything waits (the first pictures are still drawn, they belong to the loading)
   r.fade += clamp(wantFade - r.fade, -dt * 3.2, dt * 1.7); if (!wantFade && r.fade <= 0.001) { const f = after; after = null; wantFade = 1; r.fade = 0; f?.(); }
   if (S.hold) { const [x, y, z, yaw, pitch] = S.hold; r.cam.p = local([x, y, z]); r.cam.yaw = turn(yaw); r.cam.pitch = (-pitch * Math.PI) / 180; const i = (Math.floor(r.cam.p[2]) * W.size[0] + Math.floor(r.cam.p[0])) * 2; r.dive = r.wm && r.cam.p[1] < r.wm[i] - 0.13 ? 1 : 0; r.fade = 1; } else if (mode === 'walk') step(dt); else if (player) { player.camera(r.cam, true); r.fov = fov + tall(); }
-  if (life) life.update(dt, r.cam.p); if (bits) bits.update(dt, r.cam.p); if (r.allIn && r.ready) r.render(dt); pace(dt);
+  if (life) life.update(dt, r.cam.p); if (us) us.update(dt, r.cam.p); if (bits) bits.update(dt, r.cam.p); if (r.allIn && r.ready) r.render(dt); pace(dt);
   if (shoot) { shoot = false; canvas.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `Ours ${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }, 'image/jpeg', 0.94); body.classList.add('flash'); setTimeout(() => body.classList.remove('flash'), 60); say('Photo saved', 1600); }
 }
 requestAnimationFrame(loop);

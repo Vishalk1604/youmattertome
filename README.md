@@ -20,10 +20,12 @@ Save and leave the world first, then:
 ```
 pip install numpy
 python -I tools/mc/extract.py "C:/path/to/.minecraft/saves/FriendsServer" data
+bash tools/mc/avatars.sh
 npm run bake
 ```
 
 - `extract.py` only reads the save. It never writes to it.
+- `avatars.sh` exports the two of us, from the avatar mod in `mod/`: shapes, outfits and poses go to `data/avatars/`. Only needed after an avatar was moved, posed or dressed. `src/engine/rig.js` moves them with the same sums as the mod; `tools/mc/check-rig.mjs` compares the two.
 - `npm run bake` turns it into one file of about 8 MB, with the models and pictures from the installed game, its mods and its resource packs.
 - `npm run visible` works out what can be seen from where, so hidden parts are never drawn. It needs `npm run dev` running in a second window. Bake once more afterwards. The site also works without this step, only slower.
 - Animals need `data/entity_models.json`, a list of the game's animal shapes written by `tools/mc/Dump.java`. It only has to be made again after a game update.
@@ -60,7 +62,7 @@ Edit `src/notes.js`. Each letter becomes a floating heart at the Minecraft coord
 
 | Folder | What is in it |
 | --- | --- |
-| `src/engine/` | the picture: light, shadows, sky, water, glass, animals and particles, written directly in WebGL 2 |
+| `src/engine/` | the picture: light, shadows, sky, water, glass, animals, the two of us and particles, written directly in WebGL 2 |
 | `src/opening.js` | the lines at the start and the loading behind them |
 | `src/player.js`, `src/audio.js`, `src/places.js` | walking, swimming and flying; the sounds and music, all made by code; the list of places |
 | `tools/mc/` | from a Minecraft save to `world.bin` |

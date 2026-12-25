@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "ours",
+  "version": "1.2.0",
+  "name": "Ours: Avatars",
+  "description": "Avatars of the two of you: pose every joint, change outfits, hold hands and dance.",
+  "authors": ["slayer_boi16"],
+  "environment": "*",
+  "entrypoints": { "main": ["ours.avatars.Ours"], "client": ["ours.avatars.client.OursClient"] },
+  "depends": { "fabricloader": ">=0.19.5", "minecraft": "~26.3", "java": ">=25", "fabric-api": "*" }
+}
