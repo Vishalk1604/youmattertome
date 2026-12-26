@@ -80,13 +80,14 @@ public final class Mesh {
             float k = i / 11f, x0 = 9, x1 = -9, z0 = 9, z1 = -9, flare = .31f + 1.1f * k * k + .3f * k;
             if (i == 0) { q.set(r.torso[0].r); c.set(r.torso[0].p); x0 = -4; x1 = 4; z0 = -2; z1 = 2; }
             else {
-                Rig.Ring a = r.rLeg[i], b = r.lLeg[i]; q.set(a.r).slerp(b.r, .5f); if (i < 5) q.set(new Quaternionf(r.hipRot).slerp(q, .25f + .15f * i)); c.set(a.p).add(b.p).mul(.5f); Quaternionf back = new Quaternionf(q).conjugate();
-                for (Rig.Ring l : new Rig.Ring[] { a, b }) for (int j = 0; j < 4; j++) { Vector3f g = on(l.p, l.r, (j & 1) == 0 ? -2 : 2, 0, (j & 2) == 0 ? -2 : 2).sub(c).rotate(back); x0 = Math.min(x0, g.x); x1 = Math.max(x1, g.x); z0 = Math.min(z0, g.z); z1 = Math.max(z1, g.z); }
+                Rig.Ring a = r.rLeg[i], b = r.lLeg[i]; q.set(a.r).slerp(b.r, .5f); if (i < 5) q.set(new Quaternionf(r.hipRot).slerp(q, .25f + .15f * i)); c.set(a.p).add(b.p).mul(.5f); float off = r.raise * Rig.smooth((i - 1.5f) / 3.5f); if (r.hang > 0) { Vector3f z = v(0, 0, 1).rotate(r.hipRot); q.slerp(new Quaternionf().rotationY((float) Math.atan2(z.x, z.z)), r.hang); c.lerp(v(0, -i, 0).add(r.torso[0].p), r.hang); } Quaternionf back = new Quaternionf(q).conjugate();
+                for (Rig.Ring l : new Rig.Ring[] { a, b }) for (int j = 0; j < 4; j++) { Vector3f g = on(l.p, l.r, (j & 1) == 0 ? -2 : 2, 0, (j & 2) == 0 ? -2 : 2); if (off > 0 && l == a) g.lerp(on(b.p, b.r, (j & 1) == 0 ? -4.5f : 0, 0, (j & 2) == 0 ? -2 : 2), off); g.sub(c).rotate(back); x0 = Math.min(x0, g.x); x1 = Math.max(x1, g.x); z0 = Math.min(z0, g.z); z1 = Math.max(z1, g.z); }
             }
+            flare += r.swirl * 2.7f * k * (.35f + .65f * k); if (r.twist != 0) q.rotateY(r.twist * k); c.add(r.drag.x * k * k, 0, r.drag.z * k * k);
             x0 -= flare; x1 += flare; z0 -= flare; z1 += flare; float f = .12f + .5f * k, w = x1 - x0, h = z1 - z0;
             // once around: front from right to left, left side, back, right side; every second point stands out as a fold
             float[][] p = { { x0, z1 }, { x0 + w * .25f, z1 + f }, { x0 + w * .5f, z1 - f * .4f }, { x0 + w * .75f, z1 + f }, { x1, z1 }, { x1 + f, z0 + h * .5f }, { x1, z0 }, { x0 + w * .75f, z0 - f }, { x0 + w * .5f, z0 + f * .4f }, { x0 + w * .25f, z0 - f }, { x0, z0 }, { x0 - f, z0 + h * .5f } };
-            for (int j = 0; j < 12; j++) o[i][j] = on(c, q, p[j][0], 0, p[j][1]);
+            for (int j = 0; j < 12; j++) o[i][j] = on(c, q, p[j][0], r.swirl == 0 ? 0 : r.swirl * k * k * (1.5f + 1.1f * (float) Math.sin(j * Math.PI / 2 + r.wave)), p[j][1]);
         }
         float[] u = { 4, 6, 20, 22, 24, 26, 28, 30, 12, 14, 0, 2 }; boolean[] left = { false, false, true, true, true, true, true, true, false, false, false, false };
         for (int i = 0; i + 1 < rows; i++) { float a = i, b = i + 1; for (int j = 0; j < 12; j++) { int k = (j + 1) % 12; float w = left[j] ? 52 : 20; quad(o[i][j], o[i][k], o[i + 1][k], o[i + 1][j], u[j], w + a, u[j] + 2, w + b); } }
@@ -119,6 +120,9 @@ public final class Mesh {
         Rig.Ring h = r.head; Rig.Ring[] t = r.torso; Vector3f[][] o = new Vector3f[7][];
         float[][] c = { { 4.3f, -4.1f, -4.75f }, { 4.45f, -3.7f, -5.2f }, { 4.4f, -2.1f, -4.7f }, { 4.35f, -2.1f, -4.25f }, { 3.9f, -2.1f, -3.9f }, { 3.2f, -2.1f, -3.5f }, { 2.2f, -2.1f, -2.9f } }; int[] at = { 0, 0, 12, 10, 8, 6, 4 }; float[] down = { 0, 3, 5.4f, 7.6f, 9.8f, 12, 14.6f };
         for (int i = 0; i < 7; i++) { Rig.Ring g = i < 2 ? h : t[at[i]]; float y = i == 0 ? 3.6f : i == 1 ? .4f : 0, w = c[i][0], in = c[i][1], ou = c[i][2]; o[i] = new Vector3f[] { on(g.p, g.r, w, y, in), on(g.p, g.r, w * .8f, y, ou), on(g.p, g.r, 0, y, ou - .25f), on(g.p, g.r, -w * .8f, y, ou), on(g.p, g.r, -w, y, in) }; }
+        if (r.loose > 0 || r.swirl > 0 || r.drag.lengthSquared() > 0) for (int i = 2; i < 7; i++) { float k = (i - 1) / 5f; for (int j = 0; j < 5; j++) {
+            Vector3f g = o[i][j]; if (r.loose > 0) g.lerp(new Vector3f(o[1][j]).add(0, -(down[i] - down[1]), 0), r.loose);
+            Vector3f f = new Vector3f(g).sub(h.p); f.y = 0; if (f.lengthSquared() > .01f) { f.normalize(); Vector3f side = new Vector3f(f.z, 0, -f.x); g.add(f.mul(r.swirl * 2.6f * k * k)).add(side.mul(r.twist * 5.5f * k * k)).add(0, r.swirl * 1.3f * k * k, 0); } g.add(r.drag.x * .45f * k, 0, r.drag.z * .45f * k); } }
         for (int i = 0; i < 6; i++) { float a = 48 + down[i] * 16 / 14.6f, b = 48 + down[i + 1] * 16 / 14.6f; float[] u = { 0, 2, 8, 14, 16 }; for (int j = 0; j < 4; j++) quad(o[i][j], o[i][j + 1], o[i + 1][j + 1], o[i + 1][j], u[j], a, u[j + 1], b); }
     }
 

@@ -1,5 +1,7 @@
 {
   "entity.ours.avatar": "Avatar",
   "key.ours.open": "Open the avatar editor",
-  "key.category.ours.main": "Avatars"
+  "key.category.ours.main": "Avatars",
+  "item.ours.music_disc_our_dance": "Music Disc",
+  "jukebox_song.ours.our_dance": "Our Dance"
 }

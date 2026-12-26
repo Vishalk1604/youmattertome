@@ -40,6 +40,7 @@ export class Particles {
   /** things that happen because of her: hearts for a stroked animal, a splash, bubbles from her breath */
   burst(what, x, y, z) {
     if (what === 'hearts') for (let i = 0; i < 6; i++) this.add('heart', x + rnd(-0.35, 0.35), y + rnd(0, 0.5), z + rnd(-0.35, 0.35), { vy: rnd(0.35, 0.8), life: rnd(0.8, 1.3), s: rnd(0.09, 0.15), t: -i * 0.07 });
+    if (what === 'note') this.add('note', x, y, z, { vx: rnd(-0.12, 0.12), vz: rnd(-0.12, 0.12), vy: rnd(0.42, 0.6), life: rnd(1.6, 2.4), s: rnd(0.12, 0.17), c: lin([[246, 158, 184], [255, 226, 176], [205, 172, 246], [168, 226, 196], [246, 196, 112]][floor(rnd(5))]) });
     if (what === 'splash') for (let i = 0; i < 34; i++) { const a = rnd(6.28), v = rnd(0.6, 2.4); this.add('drop', x + cos(a) * 0.3, y, z + sin(a) * 0.3, { vx: cos(a) * v, vz: sin(a) * v, vy: rnd(1.4, 4.2), life: rnd(0.5, 0.9), s: rnd(0.02, 0.05) }); }
     if (what === 'ripple') for (let i = 0; i < 5; i++) { const a = rnd(6.28); this.add('drop', x + cos(a) * 0.25, y, z + sin(a) * 0.25, { vx: cos(a) * 0.7, vz: sin(a) * 0.7, vy: rnd(0.7, 1.4), life: 0.4, s: rnd(0.015, 0.03) }); }
     if (what === 'breath') for (let i = 0; i < 7; i++) this.add('bubble', x + rnd(-0.15, 0.15), y + rnd(-0.1, 0.1), z + rnd(-0.15, 0.15), { vy: rnd(0.6, 1.1), life: rnd(1.4, 3), s: rnd(0.02, 0.05), t: -i * 0.09 });
@@ -86,6 +87,7 @@ export class Particles {
       case 'drop': p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; this.put(S, p.x, p.y, p.z, p.s, P.smoke[1], [0.55, 0.78, 1], 0.75 * (1 - a), 0, 0.02, 0, 0); break;
       case 12: this.put(S, p.x, p.y + p.vy * p.t, p.z, p.s * sin(a * PI), P.glitter[min(7, floor(a * 8))], p.c, 0.8, 0, 1 + this.r.T.lamp * 3, 1, 0); break;
       case 'heart': p.y += p.vy * dt; p.vy *= exp(-dt * 1.6); this.put(S, p.x, p.y, p.z, p.s * min(1, p.t * 7), P.heart[0], [1, 1, 1], min(1, (p.life - p.t) * 3), 0.12 * sin(p.t * 5 + p.q), 0.55, 0, 0); break;
+      case 'note': p.x += (p.vx + 0.16 * sin(p.t * 2.6 + p.q)) * dt; p.z += (p.vz + 0.16 * cos(p.t * 2.2 + p.q)) * dt; p.y += p.vy * dt; p.vy *= exp(-dt * 0.35); this.put(S, p.x, p.y, p.z, p.s * min(1, p.t * 5), P.note[0], p.c, min(1, (p.life - p.t) * 1.6), 0.14 * sin(p.t * 3 + p.q), 0.8, 0, 0); break;
       case 'puff': p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; this.put(S, p.x, p.y, p.z, p.s, P.smoke[7 - min(7, floor(a * 8))], p.c, 0.5 * (1 - a), 0, 0, 0, 0); break;
       case 'speck': p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (!this.r.dive) return true; this.put(S, p.x, p.y, p.z, p.s, P.smoke[0], [0.5, 0.72, 0.85], 0.6 * min(1, p.t, p.life - p.t), 0, 0.06 + 0.3 * (1 - this.r.T.night), 0, 0); break;
       case 'mote': if (this.r.dive || Math.abs(p.x - eye[0]) > 12 || Math.abs(p.z - eye[2]) > 12) return true; p.x += (p.vx + wx * 0.25 + sin(p.t * 0.7 + p.q) * 0.06) * dt; p.y += (p.vy + sin(p.t * 0.9 + p.q) * 0.04) * dt; p.z += (p.vz + wz * 0.25) * dt; this.put(S, p.x, p.y, p.z, p.s, P.soft[0], [1, 0.93, 0.8], 0.75 * min(1, p.t, p.life - p.t) * (0.6 + 0.4 * sin(p.t * 3 + p.q)), 0, 0, 2, 0); break;

@@ -39,7 +39,7 @@ public final class AvatarRenderer extends EntityRenderer<AvatarEntity, AvatarRen
         Drawn[] two = e.drawn instanceof Drawn[] x ? x : new Drawn[] { new Drawn(), new Drawn() }; e.drawn = two; int version = l == null ? -1 : l.version;
         if (two[0].time != time || two[0].of != d || two[0].version != version) {
             Drawn t = two[1]; two[1] = two[0]; two[0] = t; t.time = time; t.of = d; t.version = version;
-            if (l == null) t.body.update(d, e.getX(), e.getY(), e.getZ(), e.getYRot(), time, false); else t.body.update(d, l.x, l.y, l.z, l.yaw, time, l.still);
+            e.listen(t.body, time); if (l == null) t.body.update(d, e.getX(), e.getY(), e.getZ(), e.getYRot(), time, false); else t.body.update(d, l.x, l.y, l.z, l.yaw, time, l.still);
             t.skin[0] = Skins.get(d.head); t.skin[1] = Skins.get(d.top); t.skin[2] = Skins.get(d.legs); t.mesh[0].head(t.body.rig); t.mesh[1].top(t.body.rig, t.skin[1].slim()); t.mesh[2].legs(t.body.rig, d.skirt); t.mesh[3].extras(t.body.rig, d.flowers, d.bag, d.hair); t.pictures.clear();
             for (AvatarData.Item i : d.things) { Things.Loaded o = Things.get(i.name); if (o == null) continue; int k = t.pictures.size(); if (k == t.things.size()) t.things.add(new Mesh()); t.things.get(k).thing(t.body.rig, o.thing(), i.at, i.off, i.rot, i.size); t.pictures.add(o.picture()); }
         }
@@ -59,6 +59,6 @@ public final class AvatarRenderer extends EntityRenderer<AvatarEntity, AvatarRen
 
     @Override protected AABB getBoundingBoxForCulling(AvatarEntity e, float partial) {
         Local l = e.held instanceof Local h ? h : null; AvatarData d = l == null ? e.data() : l.data; double x = l == null ? e.getX() : l.x, y = l == null ? e.getY() : l.y, z = l == null ? e.getZ() : l.z;
-        if (d.scene != null) { x = d.scene.x; y = d.scene.y; z = d.scene.z; } double r = 2.2 * Math.max(1, d.scale); return new AABB(x - r, y - r, z - r, x + r, y + r * 1.4, z + r);
+        if (d.scene != null) { x = d.scene.x; y = d.scene.y; z = d.scene.z; } double r = (d.scene != null && d.scene.name.equals("song") ? 3 : 2.2) * Math.max(1, d.scale); return new AABB(x - r, y - r, z - r, x + r, y + r * 1.4, z + r);
     }
 }

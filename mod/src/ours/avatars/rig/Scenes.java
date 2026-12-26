@@ -13,7 +13,7 @@ public final class Scenes {
     public static final Map<String, String> NAMES = new LinkedHashMap<>();
     static {
         NAMES.put("hands", "Holding hands"); NAMES.put("view", "Arm around you"); NAMES.put("rail", "Leaning on a railing"); NAMES.put("sit", "Sitting together"); NAMES.put("hug", "Hug"); NAMES.put("behind", "Hug from behind"); NAMES.put("foreheads", "Foreheads together"); NAMES.put("kiss", "Kiss");
-        NAMES.put("ask", "May I have this dance?"); NAMES.put("waltz", "Waltz"); NAMES.put("slow", "Slow dance"); NAMES.put("dance", "Our dance (whole story)");
+        NAMES.put("ask", "May I have this dance?"); NAMES.put("waltz", "Waltz"); NAMES.put("slow", "Slow dance"); NAMES.put("dance", "Our dance (whole story)"); NAMES.put("song", "Our dance to our music");
     }
     public static final double STORY = 48;                  // seconds of the whole dance
     private static final float TAU = (float) (Math.PI * 2), RAD = (float) (Math.PI / 180);
@@ -27,11 +27,16 @@ public final class Scenes {
     static float sin(double x) { return (float) Math.sin(x); }
     static float cos(double x) { return (float) Math.cos(x); }
 
+    /** The same for a scene that listens to the music; song is the second inside it, or below zero while it is quiet. */
+    public static void play(String name, double t, double song, Pose him, Pose her) { if (name.equals("song")) Dance.play(t, song, him, her); else play(name, t, him, her); }
+
     /** Fills both poses. Offsets are measured from the middle of the couple. */
     public static void play(String name, double t, Pose him, Pose her) {
+        him.calm(); her.calm();
         Scenes s = new Scenes(him, her);
         switch (name) {
             case "hands" -> s.hands(t); case "view" -> s.view(t); case "rail" -> s.rail(t); case "sit" -> s.sit(t); case "hug" -> s.close(t, true, false); case "behind" -> s.behind(t); case "foreheads" -> s.close(t, false, false); case "kiss" -> s.close(t, false, true);
+            case "song" -> Dance.play(t, Dance.second(t), him, her);
             case "ask" -> s.dance(t % 9.6, Mode.ASK); case "waltz" -> s.dance(t, Mode.WALTZ); case "slow" -> s.dance(t, Mode.SLOW); default -> s.dance(t % STORY, Mode.STORY);
         }
     }

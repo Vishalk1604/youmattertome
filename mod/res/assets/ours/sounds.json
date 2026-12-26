@@ -1,0 +1,10 @@
+{
+  "music_disc.our_dance": {
+    "sounds": [
+      {
+        "name": "ours:our_dance",
+        "stream": true
+      }
+    ]
+  }
+}

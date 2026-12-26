@@ -2,11 +2,11 @@
 import ctypes as C, ctypes.wintypes as W, json, os, sys, time, shutil, uuid
 here=os.path.dirname(os.path.abspath(__file__)); TAG=os.environ.get('TAG','game'); game=os.path.join(here,TAG); mc=os.path.join(os.environ['APPDATA'],'.minecraft'); mod=r'D:\PROJECT\MANISHABABY\mod'; limit=int(sys.argv[1]) if len(sys.argv)>1 else 170
 mods=os.path.join(game,'mods'); [os.remove(os.path.join(mods,f)) for f in os.listdir(mods)]
-for f in [x for k,x in dict(a=os.path.join(mc,'mods','fabric-api-0.166.2+26.3.jar'),m=mod+r'\build\ours-avatars-1.2.0.jar',d=mod+r'\build\drive.jar').items() if k in os.environ.get('SET','amd')]+sys.argv[2:]: shutil.copy(f,mods)
+for f in [x for k,x in dict(a=os.path.join(mc,'mods','fabric-api-0.166.2+26.3.jar'),m=mod+r'\build\ours-avatars-1.3.0.jar',d=mod+r'\build\drive.jar').items() if k in os.environ.get('SET','amd')]+sys.argv[2:]: shutil.copy(f,mods)
 if os.environ.get('FULL'):
     for f in os.listdir(os.path.join(mc,'mods')):
         if f.endswith('.jar') and not f.startswith(('fabric-api','ours-')): shutil.copy(os.path.join(mc,'mods',f),mods)
-open(os.path.join(game,'options.txt'),'w').write('renderDistance:6\nsimulationDistance:5\nmaxFps:60\nguiScale:2\npauseOnLostFocus:false\nfullscreen:false\nskipMultiplayerWarning:true\nonboardAccessibility:false\ntutorialStep:none\nmipmapLevels:0\nsoundCategory_master:0.0\nnarrator:0\njoinedFirstServer:true\nenableVsync:false\ninactivityFpsLimit:"minimized"\n')
+open(os.path.join(game,'options.txt'),'w').write('renderDistance:6\nsimulationDistance:5\nmaxFps:60\nguiScale:2\npauseOnLostFocus:false\nfullscreen:false\nskipMultiplayerWarning:true\nonboardAccessibility:false\ntutorialStep:none\nmipmapLevels:0\nsoundCategory_master:'+os.environ.get('VOL','0.0')+'\nnarrator:0\njoinedFirstServer:true\nenableVsync:false\ninactivityFpsLimit:"minimized"\n')
 os.environ['SHIM_MCCOMPAT']='0x800000001'
 cp=';'.join(json.load(open(mod+r'\build\cp.json'))['game']); nat=os.path.join(here,TAG+'_'+'natives'); os.makedirs(nat,exist_ok=True)
 args=['-Xms512M','-XX:+UnlockExperimentalVMOptions','-XX:+UnlockDiagnosticVMOptions','-XX:-UseBASE64Intrinsics','-XX:StackShadowPages=32','-XX:+UseCompactObjectHeaders','-Xmx'+os.environ.get('MEM','2G'),'-XX:+UseG1GC','-XX:ErrorFile='+os.path.join(here,TAG+'_'+'crash.log'),'-Xss1M','-Dorg.lwjgl.system.SharedLibraryExtractPath='+nat,'-Dio.netty.native.workdir='+nat,'-Djna.tmpdir='+nat,'-cp',cp,'net.fabricmc.loader.impl.launch.knot.KnotClient','--username','Tester','--uuid',uuid.uuid4().hex,'--accessToken','0','--version','Fabric 26.3','--versionType','release','--gameDir',game,'--assetsDir',os.path.join(mc,'assets'),'--assetIndex','34','--width','1280','--height','720','--quickPlaySingleplayer','Test']

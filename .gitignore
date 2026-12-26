@@ -3,3 +3,6 @@ dist
 .wrangler
 __pycache__
 .claude/
+# the song on the music disc stays on this computer
+mod/res/assets/ours/sounds/
+/audio.m4a

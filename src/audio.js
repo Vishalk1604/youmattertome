@@ -1,23 +1,25 @@
 // A small felt piano, wind, water, birds, crickets and footsteps. All of it is made here, so nothing has to be downloaded.
 const pick = (a) => a[Math.floor(Math.random() * a.length)], rnd = (a, b) => a + Math.random() * (b - a);
 export class Sound {
-  constructor() { this.on = true; this.night = 0; this.level = {}; }
+  constructor() { this.on = true; this.night = 0; this.level = {}; this.far = 0; }
   start() {
     if (this.ctx) return this.ctx.resume(); const C = window.AudioContext ?? window.webkitAudioContext; if (!C) return; const c = (this.ctx = new C());
     this.out = c.createGain(); this.out.gain.value = this.on ? 0.85 : 0; const comp = c.createDynamicsCompressor(); this.out.connect(comp).connect(c.destination);
     this.ear = c.createBiquadFilter(); this.ear.type = 'lowpass'; this.ear.frequency.value = 18000; this.ear.connect(this.out); // closes when her head goes under water
     const len = c.sampleRate * 2.8, ir = c.createBuffer(2, len, c.sampleRate); for (let q = 0; q < 2; q++) { const d = ir.getChannelData(q); let l = 0; for (let i = 0; i < len; i++) { l += ((Math.random() * 2 - 1) - l) * (0.55 - 0.45 * (i / len)); d[i] = l * Math.pow(1 - i / len, 3.2); } }
+    this.keys = c.createGain(); this.keys.connect(this.ear); this.master = c.createGain(); this.master.gain.value = this.on ? 1 : 0; this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = 18000; this.room = c.createGain(); this.room.gain.value = 0; this.side = c.createStereoPanner?.() ?? c.createGain(); this.room.connect(this.side).connect(this.wall).connect(this.master).connect(c.destination); this.#decode(); // the song of the disk goes its own way, untouched by the rest
     this.rev = c.createConvolver(); this.rev.buffer = ir; const wet = c.createGain(); wet.gain.value = 0.55; this.rev.connect(wet).connect(this.ear);
     const white = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), w = white.getChannelData(0); for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1; this.white = white; const brown = c.createBuffer(1, c.sampleRate * 5, c.sampleRate), b = brown.getChannelData(0); let l = 0; for (let i = 0; i < b.length; i++) { l = l * 0.985 + (Math.random() * 2 - 1) * 0.015; b[i] = l * 7; } const fadeIn = c.sampleRate * 0.5; for (let i = 0; i < fadeIn; i++) { const k = i / fadeIn, j = b.length - Math.floor(fadeIn) + i; b[j] = b[j] * (1 - k) + b[i] * k; }
     const loop = (buf, type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(this.ear); s.start(); return g.gain; };
     this.level = { wind: loop(brown, 'lowpass', 480, 0.3), fall: loop(white, 'bandpass', 950, 0.35), shore: loop(brown, 'bandpass', 700, 0.5), deep: loop(brown, 'lowpass', 150, 0.8) };
+    this.pedal = c.createGain(); this.pedal.connect(this.rev);
     this.next = c.currentTime + 1.2; this.bar = 0; this.timer = setInterval(() => this.#music(), 250);
   }
   /** what is around her: how close falling water and the lake are, night, under water, height */
-  around({ fall = 0, shore = 0, night = 0, dive = 0, high = 0 }) { if (!this.ctx) return; const t = this.ctx.currentTime, to = (p, v) => p?.setTargetAtTime(v, t, 0.35); this.night = night; this.dive = dive; to(this.level.wind, (0.05 + 0.16 * high) * (1 - dive)); to(this.level.fall, 0.075 * fall * (1 - 0.5 * dive)); to(this.level.shore, 0.10 * shore * (1 - dive)); to(this.level.deep, 0.55 * dive); this.ear.frequency.setTargetAtTime(dive ? 620 : 18000, t, dive ? 0.08 : 0.16); }
+  around({ fall = 0, shore = 0, night = 0, dive = 0, high = 0 }) { if (!this.ctx) return; const t = this.ctx.currentTime, to = (p, v) => p?.setTargetAtTime(v, t, 0.35); this.night = night; this.dive = dive; to(this.level.wind, (0.05 + 0.16 * high) * (1 - dive)); to(this.level.fall, 0.075 * fall * (1 - 0.5 * dive)); to(this.level.shore, 0.10 * shore * (1 - dive)); to(this.level.deep, 0.55 * dive); for (const f of [this.ear, this.wall]) f.frequency.setTargetAtTime(dive ? 620 : 18000, t, dive ? 0.08 : 0.16); }
   #tone(f, t, len, vol, type = 'sine', bend = 1, dry = 1) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (bend !== 1) o.frequency.exponentialRampToValueAtTime(f * bend, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g); if (dry) g.connect(this.ear); g.connect(this.rev); o.start(t); o.stop(t + len + 0.05); }
   /** one soft piano key: a round body, a quiet second and third partial, a slow fade */
-  #key(n, t, vol, len = 3.4) { const c = this.ctx, f = 220 * 2 ** (n / 12), g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(5200, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.6), t + len * 0.6); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.setTargetAtTime(0, t + 0.012, len * 0.28); lp.connect(g); g.connect(this.ear); g.connect(this.rev); for (const [m, v, d] of [[1, 1, 0], [2, 0.32, 2], [3, 0.10, -3], [1.002, 0.35, 4]]) { const o = c.createOscillator(), a = c.createGain(); o.type = m === 1 ? 'triangle' : 'sine'; o.frequency.value = f * m; o.detune.value = d; a.gain.value = v; o.connect(a).connect(lp); o.start(t); o.stop(t + len * 1.5); } }
+  #key(n, t, vol, len = 3.4) { const c = this.ctx, f = 220 * 2 ** (n / 12), g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(5200, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.6), t + len * 0.6); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.setTargetAtTime(0, t + 0.012, len * 0.28); lp.connect(g); g.connect(this.keys); g.connect(this.pedal); for (const [m, v, d] of [[1, 1, 0], [2, 0.32, 2], [3, 0.10, -3], [1.002, 0.35, 4]]) { const o = c.createOscillator(), a = c.createGain(); o.type = m === 1 ? 'triangle' : 'sine'; o.frequency.value = f * m; o.detune.value = d; a.gain.value = v; o.connect(a).connect(lp); o.start(t); o.stop(t + len * 1.5); } }
   #hiss(t, len, vol, type, f, q = 0.8, f2 = f) { const c = this.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.white; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t); fl.frequency.exponentialRampToValueAtTime(f2, t + len); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.012, len * 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + len); s.connect(fl).connect(g).connect(this.ear); s.start(t, Math.random() * 2, len + 0.05); }
   #music() { // slow waltz, four bars to a phrase, with long rests; no two times the same
     const c = this.ctx, B = 2.55; while (this.next < c.currentTime + 0.7) {
@@ -40,5 +42,23 @@ export class Sound {
     else if (kind === 'horse') { for (let i = 0; i < 7; i++) T(520 - i * 34 + rnd(-20, 20), t + i * 0.09, 0.1, 0.03, 'sawtooth', 0.86); this.#hiss(t + 0.75, 0.3, 0.05, 'bandpass', 900, 0.6, 400); } else if (kind === 'parrot' || kind === 'chicken') { T(1500, t, 0.09, 0.03, 'triangle', 1.4); T(1900, t + 0.12, 0.1, 0.03, 'triangle', 0.75); T(1650, t + 0.26, 0.09, 0.025, 'triangle', 1.2); }
     else if (kind === 'sheep') for (let i = 0; i < 9; i++) T(330 + (i % 2) * 28, t + i * 0.055, 0.06, 0.035, 'sawtooth'); else if (kind === 'cow') T(150, t, 0.9, 0.06, 'sawtooth', 0.78); else if (kind === 'pig') { T(240, t, 0.1, 0.045, 'sawtooth', 1.3); T(260, t + 0.16, 0.12, 0.045, 'sawtooth', 0.8); } else if (kind === 'frog') for (let i = 0; i < 6; i++) T(190, t + i * 0.035, 0.03, 0.06, 'square'); else { T(980, t, 0.12, 0.03, 'sine', 1.4); T(1240, t + 0.14, 0.14, 0.03, 'sine', 0.8); }
   }
-  toggle() { this.on = !this.on; if (this.out) this.out.gain.setTargetAtTime(this.on ? 0.85 : 0, this.ctx.currentTime, 0.12); return this.on; }
+  toggle() { this.on = !this.on; if (this.out) this.out.gain.setTargetAtTime(this.on ? 0.85 : 0, this.ctx.currentTime, 0.12); this.master?.gain.setTargetAtTime(this.on ? 1 : 0, this.ctx.currentTime, 0.12); return this.on; }
+
+  // ---- the song of the disk
+  /** fetched while she walks about, so that it is there when she needs it */
+  async loadSong(url) { this.hopes = true; try { const a = await fetch(url); if (!a.ok) throw new Error(a.status); this.file = await a.arrayBuffer(); this.#decode(); } catch { this.hopes = false; } }
+  async #decode() { if (!this.ctx || !this.file) return; const f = this.file; this.file = null; try { this.song = await this.ctx.decodeAudioData(f); } catch { this.hopes = false; } }
+  get ready() { return !!this.song && this.ctx.state === 'running'; }
+  get playing() { return !!this.disk; }
+  /** the second she hears right now, or null */
+  get played() { const d = this.disk, c = this.ctx; return d && c.state === 'running' ? c.currentTime - (c.outputLatency || c.baseLatency || 0) - d.t0 : null; }
+  /** round after round, beginning at some second */
+  playSong(round, at) {
+    const c = this.ctx, g = c.createGain(), s = c.createBufferSource(), t = c.currentTime + 0.04; let b = this.song; if (b.duration < round) { b = c.createBuffer(b.numberOfChannels, Math.ceil(round * b.sampleRate), b.sampleRate); for (let i = 0; i < b.numberOfChannels; i++) b.copyToChannel(this.song.getChannelData(i), i); this.song = b; }
+    s.buffer = b; s.loop = true; s.loopEnd = round; s.connect(g).connect(this.room); if (at > 0.1) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.2); } s.start(t, at % round); this.disk = { s, g, t0: t - at };
+  }
+  endSong() { const d = this.disk, t = this.ctx?.currentTime; if (!d) return; this.disk = null; d.g.gain.cancelScheduledValues(t); d.g.gain.setTargetAtTime(0, t, 0.35); d.s.stop(t + 2.5); }
+  /** how near she is to the jukebox (0 to 1) and on which side it stands; the piano rests while the song is there */
+  songAt(near, side, on) { const c = this.ctx; if (!c) return; const t = c.currentTime; if (t - this.far < 0.08) return; this.far = t; this.room.gain.setTargetAtTime(near * 0.95, t, 0.15); this.side.pan?.setTargetAtTime(side, t, 0.12); const k = on ? 1 - Math.min(1, near * 3) : 1; for (const g of [this.keys, this.pedal]) g.gain.setTargetAtTime(k, t, on ? 0.4 : 2.5); }
+  slot(goes) { if (!this.live) return; const t = this.ctx.currentTime; this.#hiss(t, 0.16, 0.03, 'bandpass', 2400, 0.7, 1300); this.#tone(goes ? 150 : 190, t + 0.13, 0.11, 0.07, 'triangle', goes ? 0.6 : 1.3); this.#tone(goes ? 1250 : 1500, t + 0.15, 0.05, 0.01, 'sine', 0.8); }
 }

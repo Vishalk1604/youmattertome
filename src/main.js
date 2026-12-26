@@ -9,6 +9,7 @@ import { Couple } from './engine/couple.js';
 import { Particles } from './engine/particles.js';
 import { Glow } from './engine/glow.js';
 import { Player } from './player.js';
+import { Jukebox } from './jukebox.js';
 import { Sound } from './audio.js';
 import { notes } from './notes.js';
 import { PLACES, START } from './places.js';
@@ -28,7 +29,7 @@ r.look(look); r.time$(time); $('bLook').textContent = LOOKS[look].name; $('bTime
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); const n = +(sessionStorage.getItem('again') ?? 0); if (n > 2) return; sessionStorage.setItem('again', n + 1); store.set('look', Math.max(0, look - 1)); setTimeout(() => location.reload(), 1200); }); // a hiccup on an old laptop: come back by itself, one step lighter
 
 // ---- world ----------------------------------------------------------------------------------------------------
-const sound = new Sound(), queue = [], parts = {}, i16 = (d) => new Int16Array(d.buffer, d.byteOffset, d.byteLength >> 1); let life = null, us = null, bits = null, player = null, all = false, mode = 'opening', letters = [], got = 0; const born = performance.now();
+const sound = new Sound(), queue = [], parts = {}, i16 = (d) => new Int16Array(d.buffer, d.byteOffset, d.byteLength >> 1); let life = null, us = null, bits = null, player = null, juke = null, all = false, mode = 'opening', letters = [], got = 0; const born = performance.now();
 const local = ([x, y, z]) => [x - W.origin[0], y - W.origin[1], z - W.origin[2]];
 const wk = new Worker(new URL('./engine/loader.worker.js', import.meta.url), { type: 'module' }); wk.postMessage({ url: new URL('world/world.bin', document.baseURI).href }); wk.onerror = () => failed('Something went wrong. Please load the page again.');
 wk.onmessage = ({ data: m }) => {
@@ -41,6 +42,7 @@ function people() { // animals, furniture, doors, flames, petals, and her
   if (h.things.couple?.length) r.extra.push((us = new Couple(r, life, h.things.couple, p.couple)));
   bits = new Particles(r, life, h.things, i16(p.flames), i16(p.emit), W.tintRGB); r.extra.push(bits); r.see.push(bits.see); bits.letters = letters = notes.map((n) => ({ p: local([n.x + 0.5, n.y + 1.1, n.z + 0.5]), text: n.text }));
   player = new Player(map); player.on = (w, a, b2) => { if (w === 'step') sound.step(a, b2); else if (w === 'splash') { sound.splash(1); const s = player.surface(player.p[0], player.p[2]); bits.burst('splash', player.p[0], s + 0.05, player.p[2]); } else if (w === 'stroke' || w === 'paddle') { sound.stroke(w === 'stroke'); if (w === 'stroke') bits.burst('breath', ...ahead(0.6)); else bits.burst('ripple', player.p[0], player.surface(player.p[0], player.p[2]), player.p[2]); } else if (w === 'land') { sound.step(player.floorKind()); bits.burst('dust', ...player.p); } else if (w === 'walk') flying(false); };
+  if (us && h.things.disk) { juke = S.juke = new Jukebox({ r, life, sheet: p.sheet, info: h.things.disk, couple: us, sound, bits, label: $('float'), calm, touch }); }
   home();
   life.on = (w, e, open) => { if (w === 'door' && mode === 'walk') { const t = performance.now(); if (t - (life.creak ?? 0) > 250) { life.creak = t; sound.door(open); } } }; r.warm(); r.dirty = true; S.life = life; S.bits = bits; S.player = player; S.map = map;
 }
@@ -48,7 +50,7 @@ const home = () => player.put(...local(START), turn(START[3]), (-START[4] * Math
 const ahead = (d) => { const c = r.cam, k = Math.cos(c.pitch); return [c.p[0] - Math.sin(c.yaw) * k * d, c.p[1] + Math.sin(c.pitch) * d, c.p[2] - Math.cos(c.yaw) * k * d]; }, facing = () => { const a = ahead(1); return a.map((v, i) => v - r.cam.p[i]); };
 
 // ---- hands ----------------------------------------------------------------------------------------------------
-const keys = new Set(), input = { x: 0, y: 0, jump: false, run: false, down: false }, stick = { id: null, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, far: 0, t: 0 }; let locked = false, held = false, target = null, hintT = 0, wantFade = 1, after = null, tapped = 0;
+const keys = new Set(), input = { x: 0, y: 0, jump: false, run: false, down: false }, stick = { id: null, x: 0, y: 0 }, drag = { id: null, x: 0, y: 0, far: 0, t: 0 }; let locked = false, held = false, target = null, hinted = '', hintT = 0, wantFade = 1, after = null, tapped = 0;
 const say = (t, ms = 4200) => { $('hint').textContent = t; $('hint').classList.toggle('on', !!t); clearTimeout(hintT); if (t) hintT = setTimeout(() => $('hint').classList.remove('on'), ms); };
 const swing = (dx, dy, k) => { if (!player) return; player.yaw -= dx * k; player.pitch = clamp(player.pitch - dy * k, -1.53, 1.53); }, grab = () => { if (!touch && mode === 'walk') { const q = canvas.requestPointerLock?.(); q?.catch?.(() => {}); } };
 const flying = (on) => { player.fly = on; $('bFly').textContent = on ? 'Walk' : 'Fly'; $('jump').textContent = on ? 'Up' : 'Jump'; }, toggleFly = () => { if (mode !== 'walk') return; flying(!player.fly); if (player.fly) { player.v[1] = 4; say(touch ? 'Look up or down while moving to rise or sink' : 'Space goes up, C goes down, Shift is faster', 3600); } };
@@ -69,6 +71,7 @@ $('jump').addEventListener('pointerdown', (e) => { e.preventDefault(); keys.add(
 /** stroke the animal, or open the letter, in front of her (or under her finger) */
 function touchIt(e) {
   if (!life) return false; let d = facing(); if (e) { const b = canvas.getBoundingClientRect(), t = Math.tan((r.fov * Math.PI) / 360), x = (((e.clientX - b.x) / b.width) * 2 - 1) * t * (b.width / b.height), y = (1 - ((e.clientY - b.y) / b.height) * 2) * t; if (Math.abs(y) > t || Math.abs(x) > (t * b.width) / b.height) return false; const c = r.cam, R = [Math.cos(c.yaw), 0, -Math.sin(c.yaw)], U = [Math.sin(c.yaw) * Math.sin(c.pitch), Math.cos(c.pitch), Math.cos(c.yaw) * Math.sin(c.pitch)]; d = d.map((v, i) => v + R[i] * x + U[i] * y); const l = Math.hypot(...d); d = d.map((v) => v / l); }
+  if (juke?.aim(r.cam.p, d)) { juke.use(); say(''); return true; }
   const n = letter(d); if (n) { document.exitPointerLock?.(); $('note').firstElementChild.textContent = n.text; $('note').showModal(); return true; } const a = life.reach(r.cam.p, d); if (!a) return false; a.loved = 4; a.goal = null; a.wait = 4; if (a.k === 'parrot' || a.k === 'chicken') a.flap = 1; bits.burst('hearts', a.p[0], a.p[1] + (a.d.h ?? 0.7) + 0.15, a.p[2]); sound.pet(a.k); store.set('petted', 1); return true;
 }
 const letter = (d) => letters.find((n) => { const v = n.p.map((q, i) => q - r.cam.p[i]), l = Math.hypot(...v); return l < 3.6 && (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / l > 0.93; });
@@ -99,11 +102,11 @@ opening({ ready: () => S.ready && r.frame > 24, left, calm, begin: () => { mode 
 const hush = () => { if (document.hidden || upright()) sound.ctx?.suspend(); else sound.ctx?.resume(); }; document.addEventListener('visibilitychange', hush); onTurn(() => { hush(); keys.clear(); letGo(); drag.id = null; });
 
 // ---- time passes ----------------------------------------------------------------------------------------------
-const S = (window.__ours = { r, W, hold: null, setTime: (t) => r.time$(t), setLook: (i) => setLook(i), go, input, keys, get mode() { return mode; }, get ready() { return r.allIn && r.ready && r.frame > 3; }, fps: 0 }); let last = 0, fr = 0, ft = 0, slow = 0, shown = false, near = 0, fov = 72, capped = false, new1 = false; const steps = [], tall = () => (canvas.clientHeight > canvas.clientWidth ? 8 : 0);
+const S = (window.__ours = { r, W, sound, hold: null, setTime: (t) => r.time$(t), setLook: (i) => setLook(i), go, input, keys, get mode() { return mode; }, get ready() { return r.allIn && r.ready && r.frame > 3; }, fps: 0 }); let last = 0, fr = 0, ft = 0, slow = 0, shown = false, near = 0, fov = 72, capped = false, new1 = false; const steps = [], tall = () => (canvas.clientHeight > canvas.clientWidth ? 8 : 0);
 function step(dt) {
   const K = (...c) => c.some((k) => keys.has(k)); input.x = (K('KeyD', 'ArrowRight') ? 1 : 0) - (K('KeyA', 'ArrowLeft') ? 1 : 0) + stick.x; input.y = (K('KeyW', 'ArrowUp') ? 1 : 0) - (K('KeyS', 'ArrowDown') ? 1 : 0) + stick.y; input.jump = K('Space'); input.run = K('ShiftLeft', 'ShiftRight') || !!stick.run; input.down = K('KeyC'); if (document.querySelector('dialog[open]')) input.x = input.y = 0;
   for (let k = Math.min(dt, 0.1); k > 0; k -= 1 / 60) player.update(Math.min(k, 1 / 60), input); player.camera(r.cam, calm); if (new1 && Math.hypot(player.p[0] + W.origin[0] - START[0], player.p[2] + W.origin[2] - START[2]) > 1.6) { new1 = false; say(''); } const fast = player.speed > 5.4 ? (player.fly ? 9 : 5) : 0; fov += (72 + fast - fov) * (1 - Math.exp(-dt * 5)); r.fov = fov + tall(); r.dive = player.under ? 1 : 0;
-  if ((near -= dt) < 0) { near = 0.12; const d = facing(), t = letter(d) ?? life.reach(r.cam.p, d); if (t !== target) { target = t; $('cross').classList.toggle('on', !!t); if (t && !store.get('petted')) say(t.text ? 'Click to read' : touch ? 'Tap to pet' : 'Click to pet', 2600); }
+  if ((near -= dt) < 0) { near = 0.12; const d = facing(), t = juke?.aim(r.cam.p, d) ?? letter(d) ?? life.reach(r.cam.p, d), h = t && t === juke ? juke.hint : ''; if (juke && t !== juke && juke.quiet <= 0) juke.left = true; if (hinted && !h) say(''); if (t !== target || h !== hinted) { target = t; hinted = h; $('cross').classList.toggle('on', !!t); if (h) say(h, 3600); else if (t && !store.get('petted')) say(t.text ? 'Click to read' : touch ? 'Tap to pet' : 'Click to pet', 2600); }
     const [x, y, z] = player.p, top = player.surface(x, z), f = life.still.find((s) => s.k === 'fountain'); let w = f ? Math.max(0, 1 - f.dist / 18) * 0.7 : 0; for (const i of bits.near[10]) { const o = i * 4, q = bits.emit, l = Math.hypot(q[o + 1] / 16 - x, q[o + 2] / 16 - y, q[o + 3] / 16 - z); w = Math.max(w, 1 - l / 30); } let sh = 0; for (let a = 0; a < 6; a++) if (player.surface(x + Math.cos(a) * 5, z + Math.sin(a) * 5) > y - 4) sh += 1 / 6; sound.around({ fall: w * w, shore: top > 0 ? 1 : sh, night: r.T.night, dive: r.dive, high: clamp((y - 45) / 90, 0, 1) }); }
 }
 function pace(dt) { // if the computer struggles: fewer points first, then a lighter look, then a smaller picture, then a lake without its mirror
@@ -113,11 +116,11 @@ function pace(dt) { // if the computer struggles: fewer points first, then a lig
   const a = r.auto ?? 1, now = { fps, auto: a, look, small: r.small ?? 1, plain: !!r.plain }; if (a > 0.72) r.auto = Math.max(0.7, a * 0.86); else if (look > 0 && !chosen) { setLook(look - 1); store.set('fit', look); } else if (now.small === 1) { r.small = 0.6; r.auto = 0.86; } else if (!r.plain) r.plain = true; else return; steps.push(now);
 }
 function loop(t) {
-  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; for (let k = 0; k < 3 && queue.length; k++) { const p = queue.shift(); W.page(p.i, p.data); r.dirty = true; } if (all && !queue.length && !r.allIn && player) { r.allIn = true; r.dirty = true; }
+  requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t; for (let k = 0; k < 3 && queue.length; k++) { const p = queue.shift(); W.page(p.i, p.data); r.dirty = true; } if (all && !queue.length && !r.allIn && player) { r.allIn = true; r.dirty = true; if (juke) sound.loadSong(new URL('world/dance.mp3', document.baseURI)); }
   if (!shown && S.ready) shown = true; if (upright() && r.frame > 30) return; // a phone held upright: everything waits (the first pictures are still drawn, they belong to the loading)
   r.fade += clamp(wantFade - r.fade, -dt * 3.2, dt * 1.7); if (!wantFade && r.fade <= 0.001) { const f = after; after = null; wantFade = 1; r.fade = 0; f?.(); }
   if (S.hold) { const [x, y, z, yaw, pitch] = S.hold; r.cam.p = local([x, y, z]); r.cam.yaw = turn(yaw); r.cam.pitch = (-pitch * Math.PI) / 180; const i = (Math.floor(r.cam.p[2]) * W.size[0] + Math.floor(r.cam.p[0])) * 2; r.dive = r.wm && r.cam.p[1] < r.wm[i] - 0.13 ? 1 : 0; r.fade = 1; } else if (mode === 'walk') step(dt); else if (player) { player.camera(r.cam, true); r.fov = fov + tall(); }
-  if (life) life.update(dt, r.cam.p); if (us) us.update(dt, r.cam.p); if (bits) bits.update(dt, r.cam.p); if (r.allIn && r.ready) r.render(dt); pace(dt);
+  if (life) life.update(dt, r.cam.p); if (juke) juke.update(dt, player, mode === 'walk'); if (us) us.update(dt, r.cam.p); if (bits) bits.update(dt, r.cam.p); if (r.allIn && r.ready) r.render(dt); pace(dt);
   if (shoot) { shoot = false; canvas.toBlob((b) => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `Ours ${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }, 'image/jpeg', 0.94); body.classList.add('flash'); setTimeout(() => body.classList.remove('flash'), 60); say('Photo saved', 1600); }
 }
 requestAnimationFrame(loop);

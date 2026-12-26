@@ -2,9 +2,13 @@ package ours.avatars;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.util.Collections;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
@@ -16,11 +20,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,6 +36,8 @@ public final class Ours implements ModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("ours");
     public static final ResourceKey<EntityType<?>> KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("avatar"));
     public static final EntityType<AvatarEntity> AVATAR = EntityType.Builder.<AvatarEntity>of(AvatarEntity::new, MobCategory.MISC).sized(.7f, 1.9f).clientTrackingRange(12).updateInterval(2).noLootTable().fireImmune().build(KEY);
+    /** The disc with our song. The song itself is described in data/ours/jukebox_song. */
+    public static final ResourceKey<Item> DISC_KEY = ResourceKey.create(Registries.ITEM, id("music_disc_our_dance")); public static Item DISC;
     /** Opens the editor; set by the client. */
     public static Consumer<AvatarEntity> open = e -> { };
 
@@ -42,9 +51,22 @@ public final class Ours implements ModInitializer {
         @Override public Type<Edit> type() { return TYPE; }
     }
 
+    /** A player's game says that its world is on the screen. Music that starts earlier would be heard late, after the dance has begun. */
+    public record Here() implements CustomPacketPayload {
+        public static final Type<Here> TYPE = new Type<>(id("here"));
+        public static final StreamCodec<FriendlyByteBuf, Here> CODEC = StreamCodec.unit(new Here());
+        @Override public Type<Here> type() { return TYPE; }
+    }
+    private static final Set<Object> ARRIVED = Collections.newSetFromMap(new WeakHashMap<>());
+    public static boolean arrived(ServerPlayer p) { return ARRIVED.contains(p.connection); }
+
     @Override public void onInitialize() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE, KEY, AVATAR);
+        Registry.register(BuiltInRegistries.SOUND_EVENT, id("music_disc.our_dance"), SoundEvent.createVariableRangeEvent(id("music_disc.our_dance")));
+        DISC = Registry.register(BuiltInRegistries.ITEM, DISC_KEY, new Item(new Item.Properties().setId(DISC_KEY).stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, id("our_dance")))));
+        CreativeModeTabEvents.modifyOutputEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("tools_and_utilities"))).register(out -> out.accept(DISC));
         PayloadTypeRegistry.serverboundPlay().registerLarge(Edit.TYPE, Edit.CODEC, 400000);
+        PayloadTypeRegistry.serverboundPlay().register(Here.TYPE, Here.CODEC); ServerPlayNetworking.registerGlobalReceiver(Here.TYPE, (h, ctx) -> ARRIVED.add(ctx.player().connection));
         ServerPlayNetworking.registerGlobalReceiver(Edit.TYPE, (e, ctx) -> { try { edit(ctx.player(), JsonParser.parseString(e.json).getAsJsonObject()); } catch (RuntimeException x) { LOG.warn("Could not apply an avatar edit", x); } });
     }
 

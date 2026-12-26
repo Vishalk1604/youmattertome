@@ -2,6 +2,7 @@ package ours.avatars;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import ours.avatars.rig.Dance;
 import ours.avatars.rig.Pose;
 import ours.avatars.rig.Rig;
 import ours.avatars.rig.Scenes;
@@ -13,15 +14,19 @@ public final class Body {
     public final Rig rig = new Rig();
     public double x, y, z;      // the origin of the skeleton's space in the world
     public float yaw;           // its turn in radians
+    /** For a dance to music: the second inside the piece, the one of the piece before it, and how far to change over from that one (1 = done). */
+    public double song = -1, before = -1, over = 1; private final Pose him = new Pose(), her = new Pose();
 
     public static double seconds(AvatarData d, double gameTime) { return (gameTime - d.start) / 20; }
 
     /** still shows the plain pose without any movement, for editing. */
     public Body update(AvatarData d, double px, double py, double pz, float yawDeg, double gameTime, boolean still) {
-        double t = seconds(d, gameTime); x = px; y = py; z = pz; yaw = (float) -Math.toRadians(yawDeg); pose.scale = d.scale;
+        pose.calm(); double t = seconds(d, gameTime); x = px; y = py; z = pz; yaw = (float) -Math.toRadians(yawDeg); pose.scale = d.scale;
         if (d.scene != null) {
             AvatarData.Scene s = d.scene; x = s.x; y = s.y; z = s.z; yaw = (float) -Math.toRadians(s.yaw); other.scale = s.other;
-            boolean he = s.role == 0; Scenes.play(s.name, Math.max(0, t) * s.speed, he ? pose : other, he ? other : pose);
+            boolean he = s.role == 0; Pose a = he ? pose : other, b = he ? other : pose;
+            if (!s.name.equals("song")) Scenes.play(s.name, Math.max(0, t) * s.speed, a, b);
+            else { Dance.play(t, song, a, b); if (over < 1) { him.scale = a.scale; her.scale = b.scale; Dance.play(t, before, him, her); float k = (float) (1 - over * over * (3 - 2 * over)); a.blend(him, k); b.blend(her, k); } }
         } else {
             if (d.play && !still && d.frames.size() > 1) film(d, Math.max(0, t)); else d.pose.to(pose);
             if (!still) Solo.add(d.solo, gameTime / 20, pose);

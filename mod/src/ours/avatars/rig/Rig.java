@@ -15,7 +15,8 @@ public final class Rig {
     public final Ring head = new Ring();
     public final Vector3f lShoulder = new Vector3f(), rShoulder = new Vector3f(), lHip = new Vector3f(), rHip = new Vector3f();
     public final Quaternionf chestRot = new Quaternionf(), hipRot = new Quaternionf();
-    public float scale = 1;
+    public float scale = 1, swirl, twist, hang, loose, wave, raise;
+    public final Vector3f drag = new Vector3f();
     private static final Quaternionf ONE = new Quaternionf();
     private final Quaternionf base = new Quaternionf(), a = new Quaternionf(), b = new Quaternionf(), c = new Quaternionf();
     private final Vector3f v = new Vector3f(), at = new Vector3f();
@@ -39,7 +40,7 @@ public final class Rig {
     }
 
     public Rig solve(Pose p) {
-        scale = p.scale; base.rotationY(p.yaw).mul(p.at(Joint.HIPS)); hipRot.set(base); Vector3f hip = new Vector3f(0, 12, 0).add(p.off.x / p.scale, p.off.y / p.scale, p.off.z / p.scale);
+        scale = p.scale; swirl = p.swirl; twist = p.twist; hang = p.hang; loose = p.loose; wave = p.wave; raise = p.raise; drag.set(p.drag).div(p.scale); base.rotationY(p.yaw).mul(p.at(Joint.HIPS)); hipRot.set(base); Vector3f hip = new Vector3f(0, 12, 0).add(p.off.x / p.scale, p.off.y / p.scale, p.off.z / p.scale);
         chain(torso, hip, base, 1, 0, p.at(Joint.WAIST), 4, 2.5f, p.at(Joint.CHEST), 8, 2.5f); chestRot.set(torso[10].r); head.p.set(torso[12].p); head.r.set(torso[12].r).mul(p.at(Joint.HEAD));
         lHip.set(2, 0, 0).rotate(base).add(hip); rHip.set(-2, 0, 0).rotate(base).add(hip);
         legs(p, true); legs(p, false); arm(p, true); arm(p, false); return this;

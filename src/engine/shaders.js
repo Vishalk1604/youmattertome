@@ -14,12 +14,14 @@ vec3 haze(vec3 c,vec3 v){float l=length(v);vec3 d=v/max(l,1e-4);if(uDive>.5){flo
  float t=max(l-uFog.w,0.)*uFog.x,f=1.-exp(-t*t*t*mix(1.,exp(-max(uCam.y+v.y*.5-30.,0.)*uFog.y),.5));return mix(c,fogCol(d),min(f,uFog.z));}
 `;
 export const SHADOW = `
-uniform sampler2DShadow uShadow; uniform mat4 uShM; uniform float uShPx;
+uniform sampler2DShadow uShadow,uShadow2; uniform mat4 uShM; uniform float uShPx; uniform vec4 uDan;
+// the two who dance have a small shadow map of their own, made anew for every picture: where it lies in the big one, and how much finer it is
+float dan(vec3 s,vec2 q,vec2 p){vec2 u=(s.xy-uDan.xy)*uDan.zw;if(max(abs(u.x),abs(u.y))>.47)return 1.;u+=.5;q*=uDan.zw;p*=uDan.zw;return .25*(textureLod(uShadow2,vec3(u+q*.5,s.z),0.)+textureLod(uShadow2,vec3(u-q*.9,s.z),0.)+textureLod(uShadow2,vec3(u+p*.7,s.z),0.)+textureLod(uShadow2,vec3(u-p*.3,s.z),0.));}
 float shadow(vec3 s,float r){if(any(lessThan(s,vec3(.001)))||any(greaterThan(s,vec3(.999))))return 1.;float a=r*6.2832,v=0.;vec2 q=vec2(cos(a),sin(a))*uShPx,p=vec2(-q.y,q.x);
 #ifdef SOFT
-v+=textureLod(uShadow,vec3(s.xy+q*.7,s.z),0.)+textureLod(uShadow,vec3(s.xy-q*1.3,s.z),0.)+textureLod(uShadow,vec3(s.xy+p*1.8,s.z),0.)+textureLod(uShadow,vec3(s.xy-p*2.3,s.z),0.);return v*.25;
+v+=textureLod(uShadow,vec3(s.xy+q*.7,s.z),0.)+textureLod(uShadow,vec3(s.xy-q*1.3,s.z),0.)+textureLod(uShadow,vec3(s.xy+p*1.8,s.z),0.)+textureLod(uShadow,vec3(s.xy-p*2.3,s.z),0.);return v>0.?v*.25*dan(s,q,p):0.;
 #else
-return textureLod(uShadow,vec3(s.xy+q*(.4+r),s.z),0.);
+v=textureLod(uShadow,vec3(s.xy+q*(.4+r),s.z),0.);return v>0.?v*dan(s,q,p):0.;
 #endif
 }`;
 /** decoding of one packed corner */
@@ -174,7 +176,7 @@ void main(){vec2 p=vUv*uRes+uJit;ivec2 c=ivec2(floor(p)),mx=ivec2(uRes)-1;vec3 s
 #else
  const float NS=9.;
 #endif
- vec3 cur=s/w;m1/=NS;vec3 sd=sqrt(max(m2/NS-m1*m1,0.));vec4 r=uRe*vec4(vUv*2.-1.,dm*2.-1.,1.);vec2 pu=r.xy/r.w*.5+.5;float ok=(uReset>.5||pu.x<0.||pu.y<0.||pu.x>1.||pu.y>1.)?0.:1.;
+ vec3 cur=s/w;m1/=NS;vec3 sd=sqrt(max(m2/NS-m1*m1,0.));vec4 r=uRe*vec4(vUv*2.-1.,dm*2.-1.,1.);vec2 pu=dm<.1?vUv:r.xy/r.w*.5+.5;float ok=(uReset>.5||pu.x<0.||pu.y<0.||pu.x>1.||pu.y>1.)?0.:1.;
  vec4 h=ok>.5?hist(pu):vec4(0.);vec3 hv=en(h.rgb);vec3 a=max(lo,m1-sd*1.35),b=min(hi,m1+sd*1.35);vec3 cl=clamp(hv,min(a,b),max(a,b));float mv=length((pu-vUv)*uOut),n=ok>.5?min(h.a,1.)*32.:0.;float df=length(hv-cl);n=mix(n,min(n,6.),clamp(df*9.,0.,1.));n=min(n,mix(26.,9.,clamp(mv*.12,0.,1.)));
  float k=max(1./(n+1.),.035)*mix(1.,clamp(wm*1.25,.25,1.),step(.5,n));vec3 v=mix(cl,cur,ok>.5?k:1.);o=vec4(de(v),min((n+1.)/32.,1.));}`;
 export const downF = `in vec2 vUv; uniform sampler2D uTexA; uniform vec2 uPx; uniform float uFirst; out vec4 o; vec3 g(vec2 d){vec3 c=min(textureLod(uTexA,vUv+d*uPx,0.).rgb,vec3(24.));return uFirst>.5?c/(1.+max(max(c.r,c.g),c.b)*.12):c;}
